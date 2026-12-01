@@ -17,7 +17,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&family=Jost:wght@400;500;600&display=swap">
 <style>
-.plate { padding-top: env(safe-area-inset-top, 0px); }
 body.booting > :not(#boot) { display: none !important; }
 .boot { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--panel); box-sizing: border-box; }
 .bootcard { width: min(400px, 100%); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 24px 22px; box-shadow: 0 10px 40px rgba(0,0,0,.3); box-sizing: border-box; }
@@ -80,8 +79,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .num { font-variant-numeric: tabular-nums; }
 .wrap { max-width: 1240px; margin: 0 auto; padding-inline: 16px; }
 
+/* Room at the top of the screen. Phones: the status bar (safe area). iPad home-screen app (iPadOS 26): the system also
+   draws a blurred band over the top of the app (about 64 pt, more than the safe area says), so the header starts below it. */
+:root { --top-inset: env(safe-area-inset-top, 0px); }
+:root.ipadapp { --top-inset: max(calc(env(safe-area-inset-top, 0px) + 34px), 58px); }
+
 /* Header: lightplate */
-.plate { background: var(--panel); color: var(--panel-ink); position: relative; }
+.plate { background: var(--panel); color: var(--panel-ink); position: relative; padding-top: var(--top-inset); }
+.ipadapp .plate::before, .ipadapp .plate::after { top: calc(50% + var(--top-inset) / 2); }
 .plate .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; padding-block: 12px; flex-wrap: wrap; }
 .plate::before, .plate::after { content: ""; position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8a949b, #4a535a); transform: translateY(-50%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
 .plate::before { left: 6px; } .plate::after { right: 6px; }
@@ -346,7 +351,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Sheets */
 .scrim { position: fixed; inset: 0; background: rgba(10, 14, 17, .45); z-index: 20; }
-.sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100%); background: var(--surface); z-index: 21; box-shadow: var(--shadow); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100%); background: var(--surface); z-index: 21; box-shadow: var(--shadow); display: flex; flex-direction: column; padding-top: var(--top-inset); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
 .sheet .body { overflow-y: auto; padding: 4px 20px 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }
 .xbtn { border: 1px solid var(--line); background: var(--surface); width: 34px; height: 34px; border-radius: 6px; cursor: pointer; font-size: 20px; line-height: 1; flex: none; }
@@ -375,7 +380,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .req::after { content: " *"; color: var(--bad); }
 .note-field { grid-column: 1 / -1; }
 /* Scan parts: camera on top, what was scanned below (side by side on a wide screen) */
-#scanview { position: fixed; inset: 0; z-index: 45; background: #15181d; color: #f2efe4; display: grid; grid-template-rows: auto minmax(180px, 1.2fr) minmax(0, 1fr); padding-top: env(safe-area-inset-top, 0px); }
+#scanview { position: fixed; inset: 0; z-index: 45; background: #15181d; color: #f2efe4; display: grid; grid-template-rows: auto minmax(180px, 1.2fr) minmax(0, 1fr); padding-top: var(--top-inset); }
 .scbar { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: #2a2e36; min-width: 0; }
 .scbar .t { font-family: var(--f-display); text-transform: uppercase; letter-spacing: .14em; font-size: 14px; white-space: nowrap; }
 .sccount { margin-right: auto; color: #e8b25a; font-size: 13px; white-space: nowrap; }
@@ -439,7 +444,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sheetnav button, .dvbar button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 5px; min-width: 30px; height: 30px; cursor: pointer; font-size: 15px; }
 .sheetnav button:disabled { opacity: .35; cursor: default; }
 .linkbtn2 { border: 0; background: none; color: var(--focus); text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
-#drawview { position: fixed; inset: 0; z-index: 40; background: #1d2026; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+#drawview { position: fixed; inset: 0; z-index: 40; background: #1d2026; display: flex; flex-direction: column; padding-top: var(--top-inset); }
 .dvbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #2a2e36; color: #f2efe4; font-size: 14px; flex-wrap: wrap; }
 .dvbar .t { font-family: var(--f-mono); margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 0; }
 @media (max-width: 520px) { .dvbar { flex-wrap: nowrap; gap: 5px; padding: 8px; } .dvbar button { min-width: 32px; padding: 0 6px; } .dvbar .t { font-size: 12.5px; } }
@@ -761,6 +766,15 @@ footer.foot { color: var(--muted); font-size: 12.5px; padding-block: 0 32px; }
   @keyframes slidein { from { transform: translateX(24px); opacity: .6; } to { transform: none; opacity: 1; } }
 }
 </style>
+<script>
+/* iPad opened from the home screen: mark the page so it starts below the system's blurred top band (see --top-inset) */
+(function () {
+  var ua = navigator.userAgent;
+  var ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var app = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  if (ipad && app) document.documentElement.classList.add("ipadapp");
+})();
+</script>
 </head>
 <body class="booting">
 <div id="boot" class="boot"><div class="bootcard"><div class="boottitle">Cockpit Parts Finder</div><p class="bootnote">Starting…</p></div></div>
