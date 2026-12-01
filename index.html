@@ -253,6 +253,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aboutbox textarea { width: 100%; font: inherit; font-size: 15px; }
 .aboutbox .aboutbtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .fits .fitl { font-family: var(--f-display); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.listedas { margin-top: 2px; font-size: 12.5px; }
+.listedas span { color: var(--muted); }
 .tag { display: inline-block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; margin-right: 6px; color: var(--muted); font-family: var(--f-display); vertical-align: 1px; }
 .tag.ref { border-color: var(--amber); color: var(--amber); }
 .tag.unit { border-color: color-mix(in srgb, var(--ink) 35%, transparent); color: var(--ink); }
@@ -461,6 +463,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pnchip:hover { border-color: var(--focus); color: var(--focus); }
 .pnchip.static { cursor: default; } .pnchip.static:hover { border-color: var(--line); color: inherit; }
 .tablewrap { overflow-x: auto; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 6px; }
+table.occ { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 520px; }
+table.occ th { text-align: left; font-family: var(--f-display); font-weight: 500; text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; color: var(--muted); padding: 7px 9px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+table.occ td { padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.occ tr:last-child td { border-bottom: 0; }
 .kids { display: grid; gap: 2px; margin-bottom: 12px; }
 .kid { display: grid; grid-template-columns: minmax(120px, auto) minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 5px; border: 0; background: transparent; text-align: left; cursor: pointer; }
 .kid:hover { background: var(--surface-2); }
@@ -831,7 +837,7 @@ footer.foot { color: var(--muted); font-size: 12.5px; padding-block: 0 32px; }
 
     <div class="scrollbox" id="pscroll">
     <div class="results" id="results" aria-live="polite">
-      <div class="rhead" aria-hidden="true"><span>Part number</span><span>Description · where it is used</span><span></span></div>
+      <div class="rhead" aria-hidden="true"><span>Part number</span><span>Description</span><span></span></div>
       <div id="hint"></div>
       <div id="rows"></div>
       <div class="more" id="more" hidden></div>
@@ -2405,6 +2411,11 @@ function pickSuggestion(pn, ac) {
 /* ---------- Detail sheet ---------- */
 function kv(label, val) { return val ? "<dt>" + esc(label) + "</dt><dd>" + val + "</dd>" : ""; }
 function pnChip(pn, ac) { return byPn.has(pn) ? '<button class="pnchip" type="button" data-open="' + esc(pn) + '"' + (ac ? ' data-ac="' + esc(ac) + '"' : "") + ">" + esc(pn) + "</button>" : '<span class="pnchip static">' + esc(pn) + "</span>"; }
+function pdfCell(ac, fileIdx, page) {
+  const file = FILES[fileIdx] ? FILES[fileIdx][1] : "";
+  const link = Backend.pdfLink(ac, file, page);
+  return link || '<span style="color:var(--muted)">' + (file ? esc(file) + ", " : "PDF ") + "p. " + esc(page) + "</span>";
+}
 function unitsHtml(pn) {
   const st = stockByPn.get(pn);
   const items = st ? st.ids.map((id) => stock.get(id)).filter((it) => it && !it.archived).sort((a, b) => (a.status === "sold") - (b.status === "sold") || (b.updated || "").localeCompare(a.updated || "")) : [];
@@ -2465,6 +2476,13 @@ function renderDetail(e, keepScroll) {
   const r = rec(e.p);
   const ro = !Backend.canWrite ? " readonly" : "";
   const alts = e.a || [];
+  const names = [e.d, ...(e.n || [])];
+  const occRows = e.o.map((o) => {
+    const f = FIGS[o[0]];
+    const ppn = o[7] && o[7] !== e.p ? o[7] : "";
+    const own = o[9] != null && names[o[9]] ? '<div class="listedas"><span>Listed as</span> ' + esc(names[o[9]]) + "</div>" : "";
+    return "<tr><td class=\"mono\">" + esc(figLabel(f[0])) + "<br><span style=\"color:var(--muted)\">item " + esc(o[1]) + (o[6] ? " (not illustrated)" : "") + "</span>" + (DRAWN.includes(e.ac) ? '<br><button class="linkbtn2" type="button" data-dfig="' + esc(f[0]) + '" data-dscroll>Drawing</button>' : "") + "</td><td>" + esc(f[1] || "") + own + "<div style=\"color:var(--muted);margin-top:2px\">" + (PARENTS[o[2]] ? "Part of " + esc(PARENTS[o[2]]) + (ppn ? " " + pnChip(ppn, e.ac) : "") : "Top-level item") + "</div></td><td class=\"num\">" + esc(o[4] || "–") + "</td><td class=\"num mono\">" + esc(effLabel(o[3]) || "All") + "</td><td>" + esc(f[2] + " " + secTitle(e.ac, f[2])) + "<br>" + pdfCell(e.ac, o[8], o[5]) + "</td></tr>";
+  }).join("");
   const otherAcs = (byPn.get(e.p) || []).map((i) => P[i]).filter((x) => x.ac !== e.ac);
   const otherHtml = otherAcs.length ? '<div class="sec"><h4>Also in another aircraft IPC</h4><div class="acchips">' + otherAcs.map((x) => '<button class="pnchip" type="button" data-open="' + esc(x.p) + '" data-ac="' + esc(x.ac) + '">' + esc(acName(x.ac)) + "</button>").join("") + "</div></div>" : "";
   const kidSet = kids.get(e.ac + "|" + e.p);
@@ -2500,6 +2518,7 @@ function renderDetail(e, keepScroll) {
     otherHtml +
     (alts.length ? '<div class="sec"><h4>Alternate part numbers</h4><div class="pnchips">' + alts.map((x) => pnChip(x, e.ac)).join("") + "</div></div>" : "") +
     (details ? '<div class="sec"><h4>IPC details</h4><dl class="kv">' + details + "</dl></div>" : "") +
+    '<div class="sec"><h4>Where it is used (' + e.o.length + ")</h4>" + '<div class="tablewrap"><table class="occ"><thead><tr><th>Figure</th><th>Installation</th><th>Qty</th><th>Effectivity</th><th>Source</th></tr></thead><tbody>' + occRows + "</tbody></table></div></div>" +
     kidsHtml + "</div>";
   if (st) sh.querySelector(".body").scrollTop = st;
   if ($("d-draw").hidden) fillDrawing(e);
@@ -2601,6 +2620,8 @@ async function fillDrawing(e) {
     if (idx && idx.__err === 404 && Backend.local) { box.hidden = false; box.innerHTML = '<h4>Drawing</h4><p class="note">Close the Parts Finder and start it again from the desktop icon to see the IPC drawings.</p>'; }
     return;
   }
+  // a figure without a drawing (an avionics bay installation, say) gets no Drawing button
+  document.querySelectorAll("#detail [data-dfig][data-dscroll]").forEach((b) => { if (!idx[b.dataset.dfig]) b.hidden = true; });
   const views = drawViews(e, idx);
   if (!views.length) { box.hidden = true; return; }
   let st = DRW.sel && DRW.sel.pi === e.idx && views.some((x) => x.ref === DRW.sel.ref) ? DRW.sel : null;
